@@ -136,6 +136,7 @@ const I18N = {
     codeCopied: 'Room code copied!',
     joinedRoom: 'Joined room',
     qrCode: 'QR Code',
+    roomQrBtn: 'Room QR',
     roomQrTitle: 'Room QR Code',
     roomScanDesc: 'Scan the QR code with the other device\'s camera, or share the code or link above.'
   },
@@ -1621,6 +1622,12 @@ function handleUrlParams() {
 // Navigation Bar Events
 // -----------------------------------------------------------------------------
 $('#netStatusBtn').onclick = showRoomModal;
+$('#roomQrBtn').onclick = () => {
+  // In a room: show its QR code. Not in a room: create one and show its QR code.
+  if (currentRoom) return showRoomQrModal(currentRoom);
+  justCreatedRoom = true;
+  if (!joinRoomByCode(generateRoomCode())) justCreatedRoom = false;
+};
 $('#roomBtn').onclick = showRoomModal;
 $('#emptyRoomBtn').onclick = showRoomModal;
 $('#settingsBtn').onclick = showSettingsModal;

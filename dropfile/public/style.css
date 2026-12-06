@@ -1164,3 +1164,85 @@ input, textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* ==========================================================================
+   MOBILE RESPONSIVE LAYER
+   ========================================================================== */
+
+/* Use the real visible height on phones (address bar aware) */
+html, body { height: 100%; height: 100dvh; }
+
+/* Typing must work inside inputs on iOS even though the page disables selection */
+input, textarea { user-select: text; -webkit-user-select: text; }
+
+/* Never clip the top of content when it is taller than the screen */
+.main-stage { justify-content: safe center; }
+
+#statusText { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.status-badge { max-width: 100%; }
+.file-preview-info { min-width: 0; }
+.modal-dialog { max-height: 88vh; max-height: 88dvh; }
+.toast { max-width: 92vw; text-align: center; }
+
+/* ---- Phones & small tablets ---- */
+@media (max-width: 640px) {
+  html, body { font-size: 14.5px; }
+
+  .app-header { flex-wrap: wrap; gap: 10px; padding: 10px 12px; }
+  .header-left { flex: 1 1 auto; min-width: 0; }
+  .brand { min-width: 0; gap: 10px; }
+  .brand-logo { width: 34px; height: 34px; border-radius: 10px; }
+  .brand-logo svg { width: 20px; height: 20px; }
+  .brand-info { flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+  .brand-name { font-size: 1.08rem; }
+  .status-badge { padding: 3px 9px; font-size: 0.74rem; max-width: 62vw; }
+
+  .header-right { flex: 1 1 100%; justify-content: space-between; gap: 6px; }
+  .nav-btn { width: 40px; height: 40px; flex: 0 0 auto; }
+  .nav-btn.icon-only { width: 40px; height: 40px; }
+  .nav-btn svg { width: 19px; height: 19px; }
+
+  .main-stage { padding: 14px 12px; }
+  .peers-grid { gap: 14px; }
+  .peer-card { width: calc(50% - 8px); max-width: 170px; }
+  .peer-name { max-width: 100%; }
+  .peer-action-btn { padding: 8px 6px; }
+
+  .empty-title { font-size: 1.15rem; }
+  .empty-actions { width: 100%; }
+  .empty-actions .action-btn { width: 100%; justify-content: center; padding: 12px 18px; }
+
+  .app-footer { padding: 8px 12px 14px; gap: 10px; }
+  .my-device-card { max-width: 100%; padding: 8px 14px; }
+  .my-device-details { min-width: 0; }
+  .my-device-name-btn { max-width: 52vw; }
+  #myNameDisplay { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .scrim { padding: 10px; }
+  .modal-dialog { width: 100%; padding: 18px; border-radius: 20px; gap: 14px; }
+  .modal-header h3 { font-size: 1.1rem; }
+  .modal-footer { flex-wrap: wrap; }
+  .modal-footer .btn { flex: 1 1 auto; padding: 12px 14px; }
+  .input-text, .input-textarea { font-size: 16px; } /* stops iOS auto-zoom */
+  .big-code { font-size: 1.8rem; letter-spacing: 0.18em; }
+  .qr-container { padding: 12px; }
+  .qr-url-pill { font-size: 0.76rem; max-width: 100%; }
+
+  .drop-overlay-card { padding: 28px 20px; }
+  .toasts-container { bottom: 96px; padding: 0 12px; }
+}
+
+/* ---- Very small phones ---- */
+@media (max-width: 360px) {
+  .peer-card { width: 100%; max-width: 220px; }
+  .nav-btn, .nav-btn.icon-only { width: 36px; height: 36px; }
+  .big-code { font-size: 1.5rem; }
+}
+
+/* ---- Short screens / landscape phones ---- */
+@media (max-height: 480px) {
+  .empty-radar-anim { display: none; }
+  .app-footer { padding-bottom: 8px; }
+  .modal-dialog { max-height: 94vh; max-height: 94dvh; }
+}
