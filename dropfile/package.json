@@ -1,0 +1,9 @@
+{
+  "name": "dropfile",
+  "version": "1.0.0",
+  "description": "Zero-setup peer-to-peer file and text sharing (WebRTC + PWA)",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "dev": "node --watch server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}
