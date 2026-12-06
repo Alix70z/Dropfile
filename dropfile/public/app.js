@@ -135,6 +135,8 @@ const I18N = {
     linkCopied: 'Room link copied!',
     codeCopied: 'Room code copied!',
     joinedRoom: 'Joined room',
+    qrCode: 'QR Code',
+    roomQrTitle: 'Room QR Code',
     roomScanDesc: 'Scan the QR code with the other device\'s camera, or share the code or link above.'
   },
   ar: {
@@ -1162,6 +1164,36 @@ function joinRoomByCode(code) {
   return true;
 }
 
+function showRoomQrModal(code) {
+  openModal(
+    t('roomQrTitle'),
+    `
+      <div class="big-code">${esc(code)}</div>
+      <div class="qr-container">
+        <div id="roomQrBox" class="qr-code-box"></div>
+        <div class="qr-url-pill" style="max-width:100%;word-break:break-all;user-select:text;-webkit-user-select:text">
+          <span>${esc(roomLink(code))}</span>
+        </div>
+      </div>
+      <p style="text-align:center;color:var(--text-muted);font-size:0.9rem">${t('roomScanDesc')}</p>
+    `,
+    [
+      { label: t('close'), className: 'ghost', onClick: close => close() },
+      {
+        label: t('copyLink'),
+        className: 'primary',
+        onClick: async close => {
+          if (await copyText(roomLink(code))) {
+            showToast(t('linkCopied'));
+            close();
+          }
+        }
+      }
+    ],
+    scrim => generateQrCode(scrim.querySelector('#roomQrBox'), roomLink(code))
+  );
+}
+
 function showRoomShareModal(code) {
   openModal(
     t('roomCreated'),
@@ -1208,7 +1240,8 @@ function showRoomModal() {
         <div style="font-size:0.76rem;color:var(--text-muted)">${t('currentRoom')}</div>
         <div style="font-size:1.4rem;font-weight:800;color:var(--accent-cyan);letter-spacing:0.1em">${esc(currentRoom)}</div>
       </div>
-      <div style="display:flex;gap:8px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="showRoomQrBtn">${t('qrCode')}</button>
         <button class="btn ghost" id="copyRoomLinkBtn">${t('copyLink')}</button>
         <button class="btn danger" id="leaveRoomBtn">${t('leaveRoom')}</button>
       </div>
@@ -1285,6 +1318,14 @@ function showRoomModal() {
         leaveBtn.onclick = () => {
           sendWs({ t: 'leave-room' });
           close();
+        };
+      }
+      const qrBtn = scrim.querySelector('#showRoomQrBtn');
+      if (qrBtn) {
+        qrBtn.onclick = () => {
+          const code = currentRoom;
+          close();
+          if (code) showRoomQrModal(code);
         };
       }
       const copyBtn = scrim.querySelector('#copyRoomLinkBtn');
