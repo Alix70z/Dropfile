@@ -125,7 +125,16 @@ const I18N = {
     settingsTitle: 'Settings',
     deviceName: 'Device Name',
     noHistory: 'No transfers yet in this session',
-    recentTransfers: 'Recent Transfers'
+    recentTransfers: 'Recent Transfers',
+    roomHint: 'Use 3–6 letters or numbers. Anyone who enters the same code joins your room.',
+    roomInvalid: 'Room code must be at least 3 letters or numbers',
+    roomCreated: 'Room Created',
+    roomShareDesc: 'Share this code (or the link) with the other device. When they join, you will see each other instantly.',
+    copyCode: 'Copy Code',
+    copyLink: 'Copy Link',
+    linkCopied: 'Room link copied!',
+    codeCopied: 'Room code copied!',
+    joinedRoom: 'Joined room'
   },
   ar: {
     connecting: 'جارٍ الاتصال…',
@@ -282,6 +291,7 @@ let pairedSecrets = JSON.parse(localStorage.dropfile_pairs || '[]');
 let serverNetworkInfo = null;
 let transferHistory = [];
 let localBroadcast = null;
+let justCreatedRoom = false;
 const conns = new Map();
 
 // -----------------------------------------------------------------------------
@@ -502,6 +512,12 @@ function handleSignalingMessage(msg) {
       currentRoom = msg.code;
       updateStatusBadge();
       renderPeers();
+      if (msg.code && justCreatedRoom) {
+        justCreatedRoom = false;
+        showRoomShareModal(msg.code);
+      } else if (msg.code) {
+        showToast(`${t('joinedRoom')} ${msg.code}`);
+      }
       break;
 
     case 'pair-code':
@@ -1090,14 +1106,97 @@ function showQrModal() {
   );
 }
 
+// ---- Room helpers -----------------------------------------------------------
+function generateRoomCode() {
+  // No look-alike characters (0/O, 1/I) so codes are easy to read aloud
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = new Uint8Array(5);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map(b => chars[b % chars.length]).join('');
+}
+
+function cleanRoomCode(v) {
+  return String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+}
+
+function roomLink(code) {
+  return `${location.origin}${location.pathname}?room=${code}`;
+}
+
+// Clipboard with fallback (navigator.clipboard is unavailable on plain-http LAN addresses)
+async function copyText(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function joinRoomByCode(code) {
+  if (!ws || ws.readyState !== WebSocket.OPEN) {
+    showToast(t('offline'));
+    playSound('error');
+    return false;
+  }
+  sendWs({ t: 'join-room', code });
+  return true;
+}
+
+function showRoomShareModal(code) {
+  openModal(
+    t('roomCreated'),
+    `
+      <div class="big-code">${esc(code)}</div>
+      <p style="text-align:center;color:var(--text-muted);font-size:0.9rem">${t('roomShareDesc')}</p>
+    `,
+    [
+      { label: t('close'), className: 'ghost', onClick: close => close() },
+      {
+        label: t('copyCode'),
+        className: 'ghost',
+        onClick: async () => {
+          if (await copyText(code)) showToast(t('codeCopied'));
+        }
+      },
+      {
+        label: t('copyLink'),
+        className: 'primary',
+        onClick: async close => {
+          if (await copyText(roomLink(code))) {
+            showToast(t('linkCopied'));
+            close();
+          }
+        }
+      }
+    ]
+  );
+}
+
 function showRoomModal() {
   const roomStatus = currentRoom ? `
-    <div style="padding:14px;border-radius:var(--radius-md);background:var(--surface-glass);border:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between">
+    <div style="padding:14px;border-radius:var(--radius-md);background:var(--surface-glass);border:1px solid var(--border-subtle);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
       <div>
         <div style="font-size:0.76rem;color:var(--text-muted)">${t('currentRoom')}</div>
-        <div style="font-size:1.4rem;font-weight:800;color:var(--accent-cyan);letter-spacing:0.1em">${currentRoom}</div>
+        <div style="font-size:1.4rem;font-weight:800;color:var(--accent-cyan);letter-spacing:0.1em">${esc(currentRoom)}</div>
       </div>
-      <button class="btn danger" id="leaveRoomBtn">${t('leaveRoom')}</button>
+      <div style="display:flex;gap:8px">
+        <button class="btn ghost" id="copyRoomLinkBtn">${t('copyLink')}</button>
+        <button class="btn danger" id="leaveRoomBtn">${t('leaveRoom')}</button>
+      </div>
     </div>
   ` : '';
 
@@ -1108,7 +1207,8 @@ function showRoomModal() {
       ${roomStatus}
       <div class="form-group" style="margin-top:6px">
         <label class="form-label">${t('enterRoomCode')}</label>
-        <input type="text" id="roomCodeInput" class="input-text" maxlength="6" placeholder="ABCDE" style="text-transform:uppercase;font-family:var(--font-mono);font-size:1.1rem;letter-spacing:0.15em">
+        <input type="text" id="roomCodeInput" class="input-text" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCDE" style="text-transform:uppercase;font-family:var(--font-mono);font-size:1.1rem;letter-spacing:0.15em;user-select:text;-webkit-user-select:text">
+        <div id="roomCodeHint" style="font-size:0.78rem;color:var(--text-dim)">${t('roomHint')}</div>
       </div>
     `,
     [
@@ -1117,29 +1217,65 @@ function showRoomModal() {
         label: t('createRoom'),
         className: 'ghost',
         onClick: close => {
-          const rndCode = Math.random().toString(36).substring(2, 7).toUpperCase();
-          sendWs({ t: 'join-room', code: rndCode });
-          close();
+          justCreatedRoom = true;
+          if (joinRoomByCode(generateRoomCode())) {
+            close();
+          } else {
+            justCreatedRoom = false;
+          }
         }
       },
       {
         label: t('join'),
         className: 'primary',
         onClick: (close, scrim) => {
-          const val = scrim.querySelector('#roomCodeInput').value.trim().toUpperCase();
-          if (val) {
-            sendWs({ t: 'join-room', code: val });
-            close();
+          const input = scrim.querySelector('#roomCodeInput');
+          const val = cleanRoomCode(input.value);
+          const hint = scrim.querySelector('#roomCodeHint');
+          if (val.length < 3) {
+            hint.textContent = t('roomInvalid');
+            hint.style.color = 'var(--accent-red)';
+            input.focus();
+            return;
           }
+          if (joinRoomByCode(val)) close();
         }
       }
     ],
     (scrim, close) => {
+      const input = scrim.querySelector('#roomCodeInput');
+
+      // Keep only letters/numbers, uppercase as the user types
+      input.addEventListener('input', () => {
+        const pos = input.selectionStart;
+        input.value = cleanRoomCode(input.value);
+        try { input.setSelectionRange(pos, pos); } catch {}
+        const hint = scrim.querySelector('#roomCodeHint');
+        hint.textContent = t('roomHint');
+        hint.style.color = 'var(--text-dim)';
+      });
+
+      // Press Enter to join
+      input.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          scrim.querySelector('[data-btn-idx="2"]').click();
+        }
+      });
+
+      setTimeout(() => input.focus(), 50);
+
       const leaveBtn = scrim.querySelector('#leaveRoomBtn');
       if (leaveBtn) {
         leaveBtn.onclick = () => {
           sendWs({ t: 'leave-room' });
           close();
+        };
+      }
+      const copyBtn = scrim.querySelector('#copyRoomLinkBtn');
+      if (copyBtn) {
+        copyBtn.onclick = async () => {
+          if (await copyText(roomLink(currentRoom))) showToast(t('linkCopied'));
         };
       }
     }
