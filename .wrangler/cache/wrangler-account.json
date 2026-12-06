@@ -1,6 +1,7 @@
 {
-  "account": {
-    "id": "25e41a30a7b2c27be5e0fd3c61231742",
-    "name": "Alixcarlos707@gmail.com's Account"
+  "name": "dropfile",
+  "compatibility_date": "2026-12-06",
+  "assets": {
+    "directory": "./dropfile/public"
   }
-}
+} 
