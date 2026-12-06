@@ -392,9 +392,7 @@ function updateStatusBadge() {
 
   badge.className = 'status-badge online';
   if (currentRoom) {
-    text.textContent = `${t('room')}: ${currentRoom}`;
-  } else if (serverNetworkInfo && serverNetworkInfo.primaryIp) {
-    text.textContent = `${t('online')} · ${serverNetworkInfo.primaryIp}`;
+    text.textContent = `${t('online')} · ${t('room')} ${currentRoom}`;
   } else {
     text.textContent = t('online');
   }
@@ -1430,7 +1428,7 @@ function handleUrlParams() {
 // -----------------------------------------------------------------------------
 // Navigation Bar Events
 // -----------------------------------------------------------------------------
-$('#netStatusBtn').onclick = showQrModal;
+$('#netStatusBtn').onclick = showRoomModal;
 $('#roomBtn').onclick = showRoomModal;
 $('#emptyRoomBtn').onclick = showRoomModal;
 $('#settingsBtn').onclick = showSettingsModal;
