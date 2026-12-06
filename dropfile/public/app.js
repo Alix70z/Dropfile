@@ -134,7 +134,8 @@ const I18N = {
     copyLink: 'Copy Link',
     linkCopied: 'Room link copied!',
     codeCopied: 'Room code copied!',
-    joinedRoom: 'Joined room'
+    joinedRoom: 'Joined room',
+    roomScanDesc: 'Scan the QR code with the other device\'s camera, or share the code or link above.'
   },
   ar: {
     connecting: 'جارٍ الاتصال…',
@@ -1120,7 +1121,12 @@ function cleanRoomCode(v) {
 }
 
 function roomLink(code) {
-  return `${location.origin}${location.pathname}?room=${code}`;
+  // If this page was opened via localhost, a phone can't reach it - use the LAN address instead
+  const isLocalHost = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  const base = (isLocalHost && serverNetworkInfo && serverNetworkInfo.networkUrl)
+    ? serverNetworkInfo.networkUrl
+    : location.origin;
+  return `${base}${location.pathname}?room=${code}`;
 }
 
 // Clipboard with fallback (navigator.clipboard is unavailable on plain-http LAN addresses)
@@ -1161,7 +1167,13 @@ function showRoomShareModal(code) {
     t('roomCreated'),
     `
       <div class="big-code">${esc(code)}</div>
-      <p style="text-align:center;color:var(--text-muted);font-size:0.9rem">${t('roomShareDesc')}</p>
+      <div class="qr-container">
+        <div id="roomQrBox" class="qr-code-box"></div>
+        <div class="qr-url-pill" style="max-width:100%;word-break:break-all;user-select:text;-webkit-user-select:text">
+          <span>${esc(roomLink(code))}</span>
+        </div>
+      </div>
+      <p style="text-align:center;color:var(--text-muted);font-size:0.9rem">${t('roomScanDesc')}</p>
     `,
     [
       { label: t('close'), className: 'ghost', onClick: close => close() },
@@ -1182,7 +1194,10 @@ function showRoomShareModal(code) {
           }
         }
       }
-    ]
+    ],
+    scrim => {
+      generateQrCode(scrim.querySelector('#roomQrBox'), roomLink(code));
+    }
   );
 }
 
